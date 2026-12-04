@@ -7017,6 +7017,12 @@ td.mark{text-align:center; width:3.4rem}
     setSync("saving", "Loading your workbook…");
 
     SP.loadProfile().then(function(p){
+      /* Happy Check reps have their own track; this book isn't theirs. */
+      if (p && !(SP.isManager && SP.isManager()) &&
+          String(p.cohort || "").trim().toLowerCase() === "happy check"){
+        location.replace("happy-check.html");
+        return new Promise(function(){});
+      }
       repName.value = (p && p.full_name) || (SP.session().user && SP.session().user.email) || "";
       /* A manager working through the book needs a way back. Reps never see
          this — and never could reach the dashboard anyway, it bounces them. */

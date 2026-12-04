@@ -159,6 +159,7 @@
   <button type="button" data-tab="roster" aria-selected="true">Team progress</button>
   <button type="button" data-tab="analysis" aria-selected="false">What the team fails</button>
   <button type="button" data-tab="people" aria-selected="false">People</button>
+  <button type="button" data-tab="happy" aria-selected="false">Happy Check</button>
 </nav>
 
 <main>
@@ -272,6 +273,25 @@
       <p class="note" id="peopleNote">Accounts appear here on their own the first time someone signs in with Google. Deactivating removes
         someone from the roster without deleting a word of their workbook.</p>
     </div>
+  </section>
+
+  <!-- ========================== happy check ========================== -->
+  <section id="viewHappy" class="view">
+    <h1>Happy Check</h1>
+    <p class="sub">The Happy Check track: three days and a Final, 80% to pass. Anyone whose cohort is set to <b>Happy Check</b> on the People tab lands here instead of the 13-day book, and stays out of the Team progress numbers.</p>
+    <div class="cards" id="hcStats"></div>
+    <div class="panel">
+      <header><b>Happy Check reps</b><span class="spacer"></span>
+        <a href="happy-check.html" style="font-family:var(--sans);font-size:.75rem">Open the Happy Check Academy</a></header>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Rep</th><th>Day 1</th><th>Day 2</th><th>Day 3</th><th>Final</th><th>Last active</th></tr></thead>
+          <tbody id="hcBody"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="note">Each day shows the best quiz score and how many tries it took. Click a rep for every attempt, what they missed, and their reflections.</p>
+    </div>
+    <div id="hcDetail"></div>
   </section>
 
   <!-- =========================== rep detail ========================== -->
@@ -397,7 +417,7 @@
 
   /* ---- tabs ---- */
   function showView(name) {
-    ["Roster", "Analysis", "People", "Detail"].forEach(function (v) {
+    ["Roster", "Analysis", "People", "Happy", "Detail"].forEach(function (v) {
       $("view" + v).classList.toggle("on", v.toLowerCase() === name);
     });
     [].forEach.call($("tabs").children, function (b) {
@@ -405,7 +425,113 @@
     });
     if (name === "analysis") loadAnalysis();
     if (name === "people") loadPeople();
+    if (name === "happy") loadHappy();
   }
+
+  /* ============================ happy check ============================ */
+  /* Happy Check reps are identified by cohort and use day slots 17-20, so
+     they are kept out of the 13-day book's roster and analysis. */
+  var HC_FIRST_DAY = 17;
+  function isHC(c) { return String(c || "").trim().toLowerCase() === "happy check"; }
+  function notHC(rows) { return (rows || []).filter(function (r) { return !isHC(r.cohort); }); }
+
+  var HC_DAYS = [["d1", 17, "Day 1"], ["d2", 18, "Day 2"], ["d3", 19, "Day 3"], ["final", 20, "Final"]];
+  var HC_REFL = { r1a: "A time a company followed up with you after a service. How did it feel?",
+                  r1b: "Why can't the Happy Check call include any selling?" };
+  var hcData = [];
+
+  function loadHappy() {
+    $("hcBody").innerHTML = '<tr><td colspan="6" class="loading">Loading…</td></tr>';
+    $("hcDetail").innerHTML = "";
+    SP.loadPeople().then(function (rows) {
+      var reps = rows.filter(function (p) { return p.active && p.role !== "manager" && isHC(p.cohort); });
+      return Promise.all(reps.map(function (p) {
+        return Promise.all([SP.loadRepProgress(p.id), SP.loadDrillAttempts(p.id)]).then(function (r) {
+          return { person: p, progress: r[0] || [], attempts: (r[1] || []).filter(function (a) { return a.day >= HC_FIRST_DAY; }) };
+        });
+      }));
+    }).then(function (list) {
+      hcData = list;
+      renderHappy();
+    }, function (e) {
+      $("hcBody").innerHTML = '<tr><td colspan="6" class="empty">' + esc(e.message) + "</td></tr>";
+    });
+  }
+
+  function hcQuiz(entry, key) {
+    var tries = entry.attempts.filter(function (a) { return a.drill_id === "hc-" + key + "-quiz"; });
+    var best = null;
+    tries.forEach(function (a) {
+      var p = Math.round(100 * a.score / (a.max_score || 1));
+      if (best == null || p > best) best = p;
+    });
+    return { tries: tries, best: best, passed: best != null && best >= 80 };
+  }
+  function hcCell(q) {
+    if (!q.tries.length) return '<td><span class="pill none">Not started</span></td>';
+    return '<td><span class="pill ' + (q.passed ? "good" : "bad") + '">' + q.best + "%</span> " +
+           '<span class="muted" style="font-size:.75rem">' + q.tries.length + (q.tries.length === 1 ? " try" : " tries") + "</span></td>";
+  }
+  function hcLast(entry) {
+    var t = null;
+    entry.progress.forEach(function (r) { if (r.day >= HC_FIRST_DAY && (!t || r.updated_at > t)) t = r.updated_at; });
+    entry.attempts.forEach(function (a) { if (!t || a.attempted_at > t) t = a.attempted_at; });
+    return t;
+  }
+
+  function renderHappy() {
+    var done = hcData.filter(function (e) { return hcQuiz(e, "final").passed; }).length;
+    $("hcStats").innerHTML =
+      stat("Happy Check reps", hcData.length, "cohort set to Happy Check") +
+      stat("Finished", done, "passed the Final") +
+      stat("In progress", hcData.length - done, "not finished yet");
+    if (!hcData.length) {
+      $("hcBody").innerHTML = '<tr><td colspan="6" class="empty">No Happy Check reps yet. Once they create an account, ' +
+        'set their cohort to <b>Happy Check</b> on the People tab.</td></tr>';
+      return;
+    }
+    $("hcBody").innerHTML = hcData.map(function (e, i) {
+      return '<tr><td class="name"><a href="#" data-hc="' + i + '">' + esc(e.person.full_name || e.person.email) + "</a></td>" +
+        HC_DAYS.map(function (d) { return hcCell(hcQuiz(e, d[0])); }).join("") +
+        '<td class="muted">' + ago(hcLast(e)) + "</td></tr>";
+    }).join("");
+  }
+
+  $("hcBody").addEventListener("click", function (ev) {
+    var a = ev.target.closest("[data-hc]");
+    if (!a) return;
+    ev.preventDefault();
+    var e = hcData[Number(a.dataset.hc)];
+    var notes = {};
+    e.progress.forEach(function (r) { var ans = r.answers || {}; Object.keys(HC_REFL).forEach(function (k) { if (ans[k]) notes[k] = ans[k]; }); });
+    var html = '<div class="panel"><header><b>' + esc(e.person.full_name || e.person.email) + "</b>" +
+      '<span class="spacer"></span><span class="sub">' + esc(e.person.email || "") + "</span></header>";
+    HC_DAYS.forEach(function (d) {
+      var q = hcQuiz(e, d[0]);
+      html += "<h3 style=\"font-family:var(--sans);font-size:.95rem;margin:.9rem 0 .3rem\">" + d[2] + " quiz</h3>";
+      if (!q.tries.length) { html += '<p class="empty">No attempts yet.</p>'; return; }
+      html += "<ul style=\"margin:.2rem 0 .4rem 1.1rem\">" + q.tries.map(function (t) {
+        var p = Math.round(100 * t.score / (t.max_score || 1));
+        var missed = (t.detail && t.detail.wrong) || [];
+        return "<li>Try " + t.attempt_no + ": <b>" + p + "%</b> (" + t.score + "/" + t.max_score + ") · " +
+          esc(new Date(t.attempted_at).toLocaleString()) +
+          (missed.length ? '<br><span class="muted" style="font-size:.85rem">Missed: ' + missed.map(esc).join(" · ") + "</span>" : "") + "</li>";
+      }).join("") + "</ul>";
+    });
+    var ex = e.attempts.filter(function (t) { return t.drill_kind === "sorter"; });
+    if (ex.length) {
+      html += '<h3 style="font-family:var(--sans);font-size:.95rem;margin:.9rem 0 .3rem">Practice exercises</h3><ul style="margin:.2rem 0 .4rem 1.1rem">' +
+        ex.map(function (t) { return "<li>" + esc(t.drill_title) + ", try " + t.attempt_no + ": <b>" + t.score + "/" + t.max_score + "</b></li>"; }).join("") + "</ul>";
+    }
+    html += '<h3 style="font-family:var(--sans);font-size:.95rem;margin:.9rem 0 .3rem">Day 1 reflections</h3>';
+    Object.keys(HC_REFL).forEach(function (k) {
+      html += '<p style="margin:.3rem 0 0"><b>' + esc(HC_REFL[k]) + "</b></p><p style=\"margin:.1rem 0 .5rem;white-space:pre-wrap\">" +
+        (notes[k] ? esc(notes[k]) : '<span class="empty">Not answered yet.</span>') + "</p>";
+    });
+    html += "</div>";
+    $("hcDetail").innerHTML = html;
+    $("hcDetail").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("[data-tab]");
     if (b) showView(b.dataset.tab);
@@ -665,7 +791,7 @@
         var badge = box.querySelector(".pill");
         badge.className = "pill good";
         badge.textContent = "Signed off";
-        return SP.loadOverview().then(function (rows) { overview = rows; });
+        return SP.loadOverview().then(function (rows) { overview = notHC(rows); });
       }, function (e) { btn.disabled = false; fail(e.message); });
     });
   }
@@ -676,6 +802,7 @@
     if (analysisLoaded) return;
     analysisLoaded = true;
     SP.loadDrillDifficulty().then(function (rows) {
+      rows = rows.filter(function (d) { return Number(d.day) < HC_FIRST_DAY; });
       if (!rows.length) {
         $("drillBody").innerHTML = '<tr><td colspan="8" class="empty">No drill attempts recorded yet.</td></tr>';
         return;
@@ -696,6 +823,7 @@
     }, function (e) { $("drillBody").innerHTML = '<tr><td colspan="8" class="empty">' + esc(e.message) + "</td></tr>"; });
 
     SP.loadDayCompletion().then(function (rows) {
+      rows = rows.filter(function (d) { return Number(d.day) < HC_FIRST_DAY; });
       if (!rows.length) {
         $("dayBody").innerHTML = '<tr><td colspan="4" class="empty">Nobody has started the book yet.</td></tr>';
         return;
@@ -780,7 +908,7 @@
       setTimeout(function () { msg.hidden = true; }, 2000);
       /* cohort and active status change the roster, so pull it fresh */
       return SP.loadOverview().then(function (rows) {
-        overview = rows;
+        overview = notHC(rows);
         renderCohortFilter();
         renderRoster();
       });
@@ -901,7 +1029,7 @@
           renderPeople();
           return SP.loadOverview();
         }).then(function (rows) {
-          overview = rows;
+          overview = notHC(rows);
           renderCohortFilter();
           renderRoster();
           describeLocal();
@@ -919,7 +1047,7 @@
       return SP.loadOverview();
     }).then(function (rows) {
       if (!rows) return;
-      overview = rows;
+      overview = notHC(rows);
       renderCohortFilter();
       renderRoster();
       if (isLocal) describeLocal();

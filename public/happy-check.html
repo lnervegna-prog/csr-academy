@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Check Academy</title>
+<style>
+:root{
+  --paper:#F4F7FA; --card:#FFFFFF; --band:#F3F6FA;
+  --ink:#16233A; --ink-soft:#4B5B76; --ink-faint:#8493AB;
+  --rule:#D9E0EA;
+  --navy:#263F6A; --navy-wash:#E9EFF7;
+  --cyan:#009FDA; --cyan-ink:#00749F; --cyan-wash:#E3F4FC;
+  --orange:#E37222; --orange-ink:#AF5310; --orange-wash:#FDF0E4;
+  --good:#1E7A5A; --good-wash:#E4F4EE;
+  --bad:#B3261E; --bad-wash:#FBE9E7;
+  --shadow:0 1px 2px rgba(22,35,58,.06), 0 10px 28px -14px rgba(22,35,58,.22);
+  --sans:"Gotham","Montserrat","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1420; --card:#161F2E; --band:#1B2536;
+    --ink:#E7EDF6; --ink-soft:#AAB8CD; --ink-faint:#6E7F99; --rule:#28364C;
+    --navy:#7FA6E0; --navy-wash:#1A2540;
+    --cyan:#37B8EC; --cyan-ink:#79CFF4; --cyan-wash:#122A3A;
+    --orange:#F08B45; --orange-ink:#F6AE73; --orange-wash:#2C1F13;
+    --good:#57C79C; --good-wash:#12271F; --bad:#F28B82; --bad-wash:#2E1715;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 12px 30px -14px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1420; --card:#161F2E; --band:#1B2536;
+  --ink:#E7EDF6; --ink-soft:#AAB8CD; --ink-faint:#6E7F99; --rule:#28364C;
+  --navy:#7FA6E0; --navy-wash:#1A2540;
+  --cyan:#37B8EC; --cyan-ink:#79CFF4; --cyan-wash:#122A3A;
+  --orange:#F08B45; --orange-ink:#F6AE73; --orange-wash:#2C1F13;
+  --good:#57C79C; --good-wash:#12271F; --bad:#F28B82; --bad-wash:#2E1715;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 12px 30px -14px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--cyan-ink)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--cyan);outline-offset:2px}
+
+.top{background:#263F6A;color:#fff;padding:18px 16px 0}
+.top .in{max-width:900px;margin:0 auto}
+.kicker{color:#FBCE92;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.top h1{margin:2px 0 4px;font-size:clamp(24px,4vw,32px);line-height:1.15}
+.top p{margin:0 0 12px;color:#d6deeb;font-size:15px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tab{background:transparent;border:0;color:#c9d4e6;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:700;font-size:14px;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--navy)}
+.tab .ck{color:#57C79C;margin-left:4px}
+.tab[aria-selected="true"] .ck{color:var(--good)}
+.acct{float:right;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.themebtn,.acctbtn{background:transparent;border:1px solid #5d77a3;color:#fff;border-radius:6px;padding:2px 10px;font-size:12px;text-decoration:none}
+.sync{font-size:12px;color:#c9d4e6}
+.sync.err{color:#FBCE92;font-weight:700}
+.gate{max-width:560px;margin:60px auto;text-align:center}
+@media (max-width:640px){.acct{float:none;margin-bottom:8px;justify-content:flex-start}}
+
+main{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:20px;margin:0 0 16px;box-shadow:var(--shadow)}
+h2{color:var(--navy);font-size:22px;margin:0 0 6px;line-height:1.25}
+h2 .n{color:var(--orange);margin-right:8px}
+h3{color:var(--navy);font-size:17px;margin:16px 0 6px}
+p{margin:6px 0 10px}
+ul,ol{margin:6px 0 10px 20px;padding:0}
+li{margin:3px 0}
+.lead{font-size:18px;color:var(--ink-soft)}
+.mission{border-left:5px solid var(--orange);background:var(--orange-wash);border-radius:0 10px 10px 0;padding:12px 16px;margin:10px 0}
+.mission b,.coach b{color:var(--orange-ink)}
+.coach{background:var(--cyan-wash);border-left:5px solid var(--cyan);border-radius:0 10px 10px 0;padding:12px 16px;margin:10px 0}
+.rule{background:var(--navy);color:#fff;border-radius:10px;padding:12px 16px;margin:10px 0;font-weight:700;text-align:center}
+:root[data-theme="dark"] .rule{background:#263F6A}
+.say{background:var(--band);border-radius:10px;padding:12px 16px;margin:8px 0}
+.say .who{font-size:12px;font-weight:700;color:var(--orange-ink);text-transform:uppercase;letter-spacing:.05em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{border:1px solid var(--rule);border-top:4px solid var(--cyan);border-radius:10px;padding:10px 14px;background:var(--card)}
+.mini.o{border-top-color:var(--orange)}
+.mini h3{margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+th{background:#263F6A;color:#fff;text-align:left;padding:7px 8px}
+td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-align:top}
+.tbl{overflow-x:auto}
+.pi{color:var(--bad);font-weight:700}.ph{color:var(--orange-ink);font-weight:700}
+.tag{display:inline-block;background:var(--bad-wash);color:var(--bad);font-weight:700;font-size:11px;padding:0 6px;border-radius:4px;letter-spacing:.03em;vertical-align:1px}
+.tpl{font-family:Consolas,"Courier New",monospace;font-size:13.5px;background:var(--band);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-x:auto}
+
+details.flip{border:1px solid var(--rule);border-radius:10px;margin:8px 0;background:var(--card)}
+details.flip summary{cursor:pointer;padding:10px 14px;font-weight:700;list-style:none}
+details.flip summary::-webkit-details-marker{display:none}
+details.flip summary::after{content:"Reveal";float:right;font-size:12px;color:var(--cyan-ink);font-weight:700}
+details.flip[open] summary::after{content:"Hide"}
+details.flip .body{padding:0 14px 12px;border-top:1px dashed var(--rule)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:var(--navy-wash);color:var(--navy);border-radius:999px;padding:3px 10px;font-size:14px}
+.chip.no{background:var(--bad-wash);color:var(--bad)}
+.chip.hot{background:var(--orange-wash);color:var(--orange-ink);font-weight:700}
+
+.ex-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.ex-row select{padding:6px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--card);max-width:100%}
+.ex-row.ok{background:var(--good-wash)}.ex-row.bad{background:var(--bad-wash)}
+.ex-row .why{grid-column:1/-1;font-size:14px;color:var(--ink-soft);display:none}
+.ex-row.ok .why,.ex-row.bad .why{display:block}
+.route{grid-template-columns:1fr auto auto}
+
+textarea{width:100%;min-height:70px;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--card);resize:vertical}
+.refl label{font-weight:700;display:block;margin-top:10px}
+.btn{background:var(--orange);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700}
+.btn.sec{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.q{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.q .qt{font-weight:700;margin-bottom:6px}
+.q label{display:block;padding:6px 8px;border-radius:6px;cursor:pointer}
+.q label:hover{background:var(--band)}
+.q input{margin-right:8px}
+.q.ok{border-color:var(--good);background:var(--good-wash)}
+.q.bad{border-color:var(--bad);background:var(--bad-wash)}
+.q .ex{display:none;font-size:14px;margin-top:6px;color:var(--ink-soft)}
+.q.ok .ex,.q.bad .ex{display:block}
+.result{border-radius:10px;padding:14px 16px;margin-top:12px;font-weight:700;display:none}
+.result.pass{display:block;background:var(--good-wash);color:var(--good);border:1px solid var(--good)}
+.result.fail{display:block;background:var(--bad-wash);color:var(--bad);border:1px solid var(--bad)}
+
+.progress{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.pg{border:1px solid var(--rule);border-radius:10px;padding:10px;text-align:center;background:var(--card)}
+.pg .s{font-size:22px;font-weight:700;color:var(--navy)}
+.pg .l{font-size:13px;color:var(--ink-soft)}
+.pg.done{border-color:var(--good);background:var(--good-wash)}
+.pg.done .s{color:var(--good)}
+
+.cert{border:6px double #263F6A;border-radius:14px;padding:28px 20px;text-align:center;background:var(--card);margin-top:14px}
+.cert .k{color:var(--orange-ink);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+.cert .nm{font-size:30px;font-weight:700;color:var(--navy);margin:8px 0}
+.locked{color:var(--ink-soft);font-style:italic}
+.navrow{display:flex;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+
+@media (max-width:640px){
+  .two,.progress{grid-template-columns:1fr 1fr}
+  .two{grid-template-columns:1fr}
+  .ex-row,.route{grid-template-columns:1fr}
+  .card{padding:16px}
+}
+@media print{
+  .top .tabs,.themebtn,.navrow,.btn{display:none !important}
+  .panel{display:block !important;break-before:page}
+  .card{box-shadow:none}
+  details.flip .body{display:block}
+}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="in">
+  <div class="acct"><span id="sync" class="sync">Loading…</span><a href="dashboard.html" id="btnDash" class="acctbtn" hidden>Dashboard</a><button class="acctbtn" id="btnOut" type="button">Sign out</button><button class="themebtn" id="themeBtn" type="button">Light / Dark</button></div>
+  <div class="kicker">Service Professionals · Happy Check Academy</div>
+  <h1>Happy Check Academy</h1>
+  <p>Three self-paced days. Each one ends with a quiz you need 80% to pass.</p>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-p="start">Start</button>
+    <button class="tab" role="tab" data-p="d1">Day 1<span class="ck" id="ck-d1"></span></button>
+    <button class="tab" role="tab" data-p="d2">Day 2<span class="ck" id="ck-d2"></span></button>
+    <button class="tab" role="tab" data-p="d3">Day 3<span class="ck" id="ck-d3"></span></button>
+    <button class="tab" role="tab" data-p="final">Final<span class="ck" id="ck-final"></span></button>
+  </nav>
+</div></div>
+
+<main>
+
+<!-- ================= START ================= -->
+<section class="panel" id="p-start">
+  <div class="card">
+    <h2>Welcome to the Happy Check team</h2>
+    <p class="lead">You're the voice customers hear after the technician leaves. This Academy gets you ready to make that call on your own.</p>
+    <div class="mission"><b>How this works.</b> Go in order: Day 1, Day 2, Day 3, then the Final. Read each section, try the practice exercises, then take the quiz at the bottom. You need <b>80%</b> to pass a day, and you can retake any quiz. Lauren sees your quiz scores and reflections on her dashboard as you go.</div>
+    <p>Signed in as <b id="whoName">…</b></p>
+    <p style="font-size:14px;color:var(--ink-soft)">Your work saves to your account, so you can pick up on any computer. Every quiz attempt is recorded, not just your best one.</p>
+    <h3>Your progress</h3>
+    <div class="progress" id="progress"></div>
+    <div class="navrow"><span></span><button class="btn" data-go="d1">Start Day 1</button></div>
+  </div>
+  <div class="card">
+    <h2>Keep these open</h2>
+    <ul>
+      <li><b>Happy Check Rep: Onboarding Guide</b> (your printed reference). Everything in this Academy is in there too.</li>
+      <li><b>ServiceTitan</b>, so you can look at real closed jobs while you learn.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= DAY 1 ================= -->
+<section class="panel" id="p-d1">
+  <div class="card">
+    <div class="kicker" style="color:var(--orange-ink)">Day 1 · The role and the Service Professionals way</div>
+    <h2>Why this call exists</h2>
+    <div class="mission"><b>Today's mission.</b> Understand what a Happy Check call is (and isn't), what our company stands for, and how to make an upset customer feel heard.</div>
+    <p>Most customers never call us after an appointment. That doesn't mean everything went well. Your call catches three people:</p>
+    <ol>
+      <li><b>The customer with a question</b> who would otherwise call the office again and again waiting for a callback.</li>
+      <li><b>The customer who's quietly unhappy</b> and has already decided not to use us again.</li>
+      <li><b>The customer who loved it</b> but never had a chance to tell anyone.</li>
+    </ol>
+    <div class="two">
+      <div class="mini"><h3>This call IS</h3><ul><li>A courtesy call about their experience</li><li>Catching questions for the technician</li><li>Catching concerns before they grow</li><li>Owning the follow-up until it's closed</li></ul></div>
+      <div class="mini o"><h3>This call is NOT</h3><ul><li>A sales or booking call</li><li>Services, promotions, discounts or memberships</li><li>Technical advice</li><li>A promise of any outcome</li></ul></div>
+    </div>
+    <div class="coach"><b>Why this matters.</b> The other reps on the team are measured on booking. You're not. Your job is trust. The moment a courtesy call turns into a pitch, the customer stops believing it was a courtesy call.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1.1</span>Who we are</h2>
+    <p>For more than 30 years, Service Professionals has served homeowners with plumbing, heating, cooling and electrical. Four trades, one phone call. As we've grown, one thing hasn't changed: <b>people come first.</b></p>
+    <h3>Our core values</h3>
+    <table>
+      <tr><th style="width:38%">Value</th><th>What it means on a Happy Check</th></tr>
+      <tr><td><b>Go B.I.G.: Begin in Gratitude</b></td><td>Open and close every call thankful they chose us.</td></tr>
+      <tr><td><b>Remarkable Customer Experience</b></td><td>Every customer feels heard, respected and appreciated.</td></tr>
+      <tr><td><b>We Before Me</b></td><td>You never throw a tech or department under the bus. We're one team.</td></tr>
+      <tr><td><b>Enthusiasm</b></td><td>Customers hear your attitude before your words.</td></tr>
+      <tr><td><b>Driven</b></td><td>Every follow-up gets closed, every time.</td></tr>
+      <tr><td><b>Thirsty for Knowledge</b></td><td>Notice patterns in what customers tell you and report them.</td></tr>
+    </table>
+    <h3>We don't answer phones. We answer people.</h3>
+    <p>Our five principles, and how they apply to you:</p>
+    <table>
+      <tr><th style="width:38%">Principle</th><th>On a Happy Check</th></tr>
+      <tr><td>Trust Before Transactions</td><td>There is no transaction. It's all trust.</td></tr>
+      <tr><td>Be the Calm</td><td>An upset customer gets your calmest voice.</td></tr>
+      <tr><td>Listen Beyond the Problem</td><td>"It's fine I guess" usually means something. Ask.</td></tr>
+      <tr><td>Never Let Silence Create Doubt</td><td>Tell them exactly what happens next and who will call them.</td></tr>
+      <tr><td>Memberships Build Value</td><td><b>Not your job.</b> This one belongs to booking calls. You never bring up memberships.</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1.2</span>Empathy: hear the person, not just the problem</h2>
+    <p>Customers don't expect you to fix everything on the phone. They do expect you to care.</p>
+    <h3>The four emotional needs</h3>
+    <div class="chips"><span class="chip">Heard</span><span class="chip">Understood</span><span class="chip">Confident</span><span class="chip">Taken care of</span></div>
+    <h3>Empathy vs. sympathy</h3>
+    <table><tr><th>Sympathy</th><th>Empathy</th></tr><tr><td>"I feel bad for you."</td><td>"I understand why you're frustrated."</td></tr></table>
+    <h3>The confidence ladder</h3>
+    <p>On a hard call, move them up one rung at a time. You can't jump from worried to relieved.</p>
+    <div class="chips"><span class="chip">Worried</span>→<span class="chip">Unsure</span>→<span class="chip">Comfortable</span>→<span class="chip">Confident</span>→<span class="chip">Relieved</span></div>
+    <div class="rule">The louder the customer gets, the calmer you become.</div>
+    <h3>Try it: what would you say?</h3>
+    <details class="flip"><summary>"The tech was here two hours and I still don't really know what he did."</summary><div class="body"><p><b>Empathy first:</b> "I'm sorry, that's frustrating when you're not sure what was done in your home. I want to get you a clear answer."</p><p><b>Then route it:</b> this is a question for the technician (Scenario B). You don't explain the work yourself.</p></div></details>
+    <details class="flip"><summary>"Honestly? I'm not happy. Nobody told me it would cost that much."</summary><div class="body"><p><b>Empathy first:</b> "I appreciate you telling me. I understand why that would be upsetting."</p><p><b>Then route it:</b> pricing concern (Scenario E). Document what they want, escalate, promise nothing.</p></div></details>
+    <details class="flip"><summary>"Everything was great. He was so polite, my kids loved him."</summary><div class="body"><p><b>Share the joy:</b> "That's so great to hear! I'll make sure he and his manager know." Write the compliment down word for word. It goes to the tech and their manager.</p></div></details>
+  </div>
+
+  <div class="card refl">
+    <h2><span class="n">1.3</span>Reflection</h2>
+    <p>Saves to your account. Lauren can read these too.</p>
+    <label for="r1a">Think about a time a company followed up with you after a service. How did it make you feel?</label>
+    <textarea id="r1a" data-save></textarea>
+    <label for="r1b">Why do you think the Happy Check call can't include any selling?</label>
+    <textarea id="r1b" data-save></textarea>
+  </div>
+
+  <div class="card">
+    <h2>Day 1 quiz</h2>
+    <p>Pass with 80% or better. You can retake it.</p>
+    <div id="quiz-d1"></div>
+  </div>
+  <div class="navrow"><button class="btn sec" data-go="start">Back</button><button class="btn" data-go="d2">On to Day 2</button></div>
+</section>
+
+<!-- ================= DAY 2 ================= -->
+<section class="panel" id="p-d2">
+  <div class="card">
+    <div class="kicker" style="color:var(--orange-ink)">Day 2 · Before the call and on the call</div>
+    <h2>Read the job, then make the call</h2>
+    <div class="mission"><b>Today's mission.</b> Decide which jobs get a call, understand what the tech's notes are telling you, and handle all six kinds of Happy Check calls.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2.1</span>Before every call: read the job</h2>
+    <p>You'll be alerted when a tech closes a job <span class="tag">PLACEHOLDER</span>. Before you dial, check:</p>
+    <ol>
+      <li>Customer name and contact info</li>
+      <li>Technician name, department and reason for the appointment</li>
+      <li>Job is completed, and you've read the tech notes</li>
+      <li>No return appointment needed or pending</li>
+      <li>No existing complaint or open escalation</li>
+    </ol>
+    <h3>Don't make a standard Happy Check when</h3>
+    <div class="chips"><span class="chip no">Return visit needed</span><span class="chip no">Parts on order</span><span class="chip no">Job canceled / not serviced</span><span class="chip no">Management already handling a complaint</span><span class="chip no">Notes say problem not fixed</span></div>
+    <div class="coach"><b>A closed job doesn't always mean the problem is fixed.</b> If you're not sure, check internally before you call. Hold pending jobs until they're complete.</div>
+
+    <h3>Practice: work the queue</h3>
+    <p>For each closed job, pick what you'd do. Then hit Check.</p>
+    <div id="ex-queue"></div>
+    <button class="btn" type="button" id="chk-queue" style="margin-top:10px">Check</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2.2</span>Reading tech notes: a crash course in our trades</h2>
+    <p>You don't need to know how to fix anything. You need to recognize what the notes are describing so you can understand the customer and route their question.</p>
+    <div class="rule">The tech diagnoses and explains. You listen, document and route.</div>
+    <h3>Heating and cooling (HVAC)</h3>
+    <table>
+      <tr><th style="width:30%">Equipment</th><th>What it is</th></tr>
+      <tr><td>Furnace</td><td>Heats with forced hot air through vents.</td></tr>
+      <tr><td>Boiler</td><td>Heats with hot water through baseboards or radiators.</td></tr>
+      <tr><td>Combi boiler</td><td>A boiler that also makes the hot water for faucets.</td></tr>
+      <tr><td>Condenser</td><td>The outdoor part of central air.</td></tr>
+      <tr><td>Air handler</td><td>The indoor part (attic, basement, closet).</td></tr>
+      <tr><td>Mini split</td><td>Ductless, with units mounted on the wall.</td></tr>
+      <tr><td>Heat pump</td><td>Heats and cools.</td></tr>
+    </table>
+    <h3>Plumbing</h3>
+    <div class="chips"><span class="chip">Tank & tankless water heaters</span><span class="chip">Toilets, faucets, sinks</span><span class="chip">Garbage disposals</span><span class="chip">Sump & ejector pumps</span><span class="chip">Drain & sewer lines</span><span class="chip">Main water shutoff</span><span class="chip">Hose bibs</span><span class="chip">Softeners & filtration</span><span class="chip">Leaks & piping</span></div>
+    <p style="font-size:14px">A "main line" backup affects the whole house. One clogged sink is a "branch" line.</p>
+    <h3>Electrical</h3>
+    <div class="chips"><span class="chip">Panels & breakers</span><span class="chip">Outlets & GFCIs</span><span class="chip">Switches</span><span class="chip">Fans & light fixtures</span><span class="chip">Smoke / CO detectors</span><span class="chip">Whole-home surge protection</span><span class="chip">Whole-home generators</span><span class="chip">EV chargers</span><span class="chip">Panel upgrades</span></div>
+    <h3>Words that mean "stop and escalate now"</h3>
+    <p>If a customer says any of these after a visit, it's not a routine callback. It's <b class="pi">Immediate</b>. Follow the emergency procedure <span class="tag">PLACEHOLDER</span> and get management.</p>
+    <div class="chips"><span class="chip hot">Active flooding</span><span class="chip hot">Water coming through the ceiling</span><span class="chip hot">Gas smell</span><span class="chip hot">Sparking</span><span class="chip hot">Burning or electrical smell</span><span class="chip hot">Property damage</span></div>
+
+    <h3>Customer says → what you do</h3>
+    <details class="flip"><summary>"He said my heat exchanger is cracked. Is that dangerous?"</summary><div class="body"><p>Technical question. Don't answer it, even if you think you know. Forward it to the tech (Scenario B). If they say they smell gas or feel unsafe right now, it's Immediate.</p></div></details>
+    <details class="flip"><summary>"The drain backed up again an hour after the plumber left."</summary><div class="body"><p>Problem not fixed (Scenario D). Note it's the original issue. Notify the department manager and dispatch. Don't book a return visit yourself.</p></div></details>
+    <details class="flip"><summary>"How do I set the new thermostat he put in?"</summary><div class="body"><p>Equipment operation question. It goes to the original tech, standard priority.</p></div></details>
+    <details class="flip"><summary>"He told me I need a new water heater. Should I do it?"</summary><div class="body"><p>That's the tech's recommendation. Don't interpret it and don't sell it. Forward the question to the tech so they can explain.</p></div></details>
+    <details class="flip"><summary>"I never got my receipt."</summary><div class="body"><p>Office / administration, standard priority.</p></div></details>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2.3</span>The opening</h2>
+    <div class="say"><div class="who">You</div>Hi, may I speak with [Customer Name]?<br><br>Hi [Customer Name], this is [Your Name] calling from Service Professionals. I'm just giving you a quick courtesy call following your appointment with [Technician Name] today. We like to personally follow up with our customers after their appointments to see how everything went. How was your experience with us today?<br><br><i>[Let them answer. Don't rush.]</i><br><br>I also wanted to make sure you didn't have any additional questions about today's visit that I could forward over to [Technician Name] for you.</div>
+    <div class="coach"><b>Two questions you never skip:</b> How was your experience? Any questions for the tech? The words around them can sound like you. Don't read it like a robot.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2.4</span>The six calls you'll get</h2>
+    <details class="flip" open><summary>A. Customer is happy</summary><div class="body">
+      <div class="say">I'm so glad to hear that you had a great experience with us! I'll be sure to pass that feedback along to our team. We really appreciate you choosing Service Professionals, and if anything comes to mind after today's appointment, please don't hesitate to reach out.</div>
+      <p><b>Then:</b> document it, share standout compliments with the tech and their manager, offer the review link.</p></div></details>
+    <details class="flip"><summary>B. Questions for the technician</summary><div class="body">
+      <div class="say">Absolutely! I want to make sure you're getting the most accurate information, so I'll forward your questions directly to [Technician Name] and request that they follow up with you. Before I do that, is there anything else you'd like me to include so we can address everything at once?</div>
+      <p><b>Then:</b> write their exact questions and best callback number. Send the tech callback request, open a task, confirm the tech reached them before closing.<br><b>Never</b> diagnose, explain the recommendation, or answer technical questions.</p></div></details>
+    <details class="flip"><summary>C. Customer is unhappy</summary><div class="body">
+      <div class="say">I'm sorry to hear that your experience wasn't what we strive to provide. I really appreciate you taking the time to share that with me. Would you mind telling me a little more about what happened so I can make sure I bring this to the attention of the appropriate manager? I'll document everything we've discussed and bring this to our management team for further review.</div>
+      <p><b>Then:</b> listen without interrupting, acknowledge the frustration, write down facts (not opinions), ask what they'd like to see happen, escalate, confirm a manager picked it up.<br><b>Never</b> argue, defend the tech, offer compensation, or promise an outcome.</p></div></details>
+    <details class="flip"><summary>D. The problem isn't fixed</summary><div class="body">
+      <div class="say">I'm sorry to hear that you're still experiencing an issue following today's appointment. I'm glad we were able to connect. Can you explain what you're currently experiencing so I can provide our team with as much information as possible? I'll bring this to the appropriate department so we can determine the next steps.</div>
+      <p><b>Then:</b> note whether it's the original problem or a new one. Notify the department manager and dispatch. Track who owns it.<br><b>Never</b> schedule a return yourself or promise a free visit.</p></div></details>
+    <details class="flip"><summary>E. Pricing concern</summary><div class="body">
+      <div class="say">I appreciate you sharing that feedback with me, and I understand your concern. While I'm not able to make any adjustments or speak on behalf of our pricing team, I'd be happy to document your concerns and forward them to the appropriate manager for review.</div>
+      <p><b>Then:</b> write down the exact concern and whether they want a refund, an adjustment or an explanation. Escalate without committing.</p></div></details>
+    <details class="flip"><summary>F. No answer</summary><div class="body">
+      <div class="say">Hi [Customer Name], this is [Your Name] calling from Service Professionals. I'm just giving you a quick courtesy call following your recent appointment to see how everything went and make sure you don't have any outstanding questions. If there's anything you'd like to share with us, please feel free to give us a call back. Thank you again for choosing Service Professionals, and have a wonderful day!</div>
+      <p><b>Then:</b> one attempt now, voicemail if you can, one more attempt next business day. No repeat calling.</p></div></details>
+    <div class="coach"><b>Customer asks to book more work or asks about memberships?</b> Don't sell it and don't book it yourself. Hand them to the CSR team. <span class="tag">PLACEHOLDER</span> handoff process to be confirmed.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2.5</span>The review request</h2>
+    <div class="say">We really value our customers' feedback here at Service Professionals. If you have a moment, we'd love for you to share your experience with us on Google. Would it be okay if I sent you a quick link via text?</div>
+    <div class="say"><div class="who">Text</div>Hi [Customer Name]! Thank you for choosing Service Professionals and taking the time to speak with me today. We truly appreciate your feedback. If you'd like to share your experience, you can leave us a review here: [Review Link <span class="tag">PLACEHOLDER</span>]. Thank you again for choosing us!</div>
+    <div class="rule">Same offer, every eligible customer, whatever their mood.</div>
+    <p>Never ask for a specific star rating. Never offer the link only to happy customers. Never push. This is Google's policy, not just ours: <a href="https://support.google.com/contributionpolicy/answer/7400114" target="_blank" rel="noopener">Google review policy</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Day 2 quiz</h2>
+    <p>Pass with 80% or better.</p>
+    <div id="quiz-d2"></div>
+  </div>
+  <div class="navrow"><button class="btn sec" data-go="d1">Back</button><button class="btn" data-go="d3">On to Day 3</button></div>
+</section>
+
+<!-- ================= DAY 3 ================= -->
+<section class="panel" id="p-d3">
+  <div class="card">
+    <div class="kicker" style="color:var(--orange-ink)">Day 3 · Route it, document it, follow it through</div>
+    <h2>You own the follow-up</h2>
+    <div class="mission"><b>Today's mission.</b> Send every concern to the right person at the right priority, document every attempt, and never let a follow-up close until the customer was actually reached.</div>
+    <div class="rule">You own the follow-up, even when you don't own the fix.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3.1</span>Who gets what</h2>
+    <div class="tbl"><table>
+      <tr><th>Customer concern</th><th>Send to</th><th>Priority</th></tr>
+      <tr><td>General technical question</td><td>Original technician</td><td>Standard</td></tr>
+      <tr><td>Wants the recommendation explained</td><td>Original technician</td><td>Standard</td></tr>
+      <tr><td>How to operate their equipment</td><td>Original technician</td><td>Standard</td></tr>
+      <tr><td>Missing invoice or receipt</td><td>Office / administration</td><td>Standard</td></tr>
+      <tr><td>Tech hasn't called them back</td><td>Department manager</td><td class="ph">High</td></tr>
+      <tr><td>Original problem not fixed</td><td>Department manager + dispatch</td><td class="ph">High</td></tr>
+      <tr><td>Poor workmanship</td><td>Department manager</td><td class="ph">High</td></tr>
+      <tr><td>Tech behavior / professionalism</td><td>Department manager</td><td class="ph">High</td></tr>
+      <tr><td>Pricing dispute or refund request</td><td>Management</td><td class="ph">High</td></tr>
+      <tr><td>Property damage</td><td>Management</td><td class="pi">Immediate</td></tr>
+      <tr><td>Active flooding, gas odor, electrical hazard</td><td>Emergency procedure + management <span class="tag">PLACEHOLDER</span></td><td class="pi">Immediate</td></tr>
+      <tr><td>Threat of legal action</td><td>Senior management</td><td class="pi">Immediate</td></tr>
+    </table></div>
+    <h3>Practice: route it</h3>
+    <p>Pick who gets it and the priority. Then hit Check.</p>
+    <div id="ex-route"></div>
+    <button class="btn" type="button" id="chk-route" style="margin-top:10px">Check</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3.2</span>Templates</h2>
+    <h3>Tech callback request</h3>
+    <div class="tpl">HAPPY CHECK – TECHNICIAN FOLLOW-UP REQUIRED
+Customer: ______  Job #: ______  Technician: ______
+Appointment date: ______  Callback number: ______
+Customer question(s): ________________________________
+Action required: Please contact the customer directly to address their outstanding questions and confirm once the conversation has taken place so I can close out the Happy Check follow-up.</div>
+    <h3>Management escalation</h3>
+    <div class="tpl">HAPPY CHECK – MANAGEMENT ESCALATION
+Customer: ______  Job #: ______  Department: ______
+Technician: ______  Appointment date: ______  Callback number: ______
+Reason for escalation / detailed feedback: ____________________
+Customer's desired resolution: ____________________
+Action already taken / what customer was told: ____________________
+Please confirm receipt and ownership so this escalation can be tracked.</div>
+    <div class="coach"><b>Write facts, not feelings.</b> "Customer said the tech left mud on the carpet in the hallway" beats "customer was really mad about the mess." Use the customer's own words where you can.</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3.3</span>If it isn't documented, it didn't happen</h2>
+    <p>Every attempt gets a ServiceTitan job note, whether they answer or not.</p>
+    <div class="tpl">HAPPY CHECK
+Date/time: ______  Representative: ______  Contact attempt: 1 / 2
+Customer reached: Yes / No   Sentiment: Positive / Neutral / Negative
+Customer feedback: ________________________________
+Additional questions: Yes / No   Technician follow-up: Yes / No
+Management escalation: Yes / No   Review link sent: Yes / No
+Assigned to: ______  Next follow-up date: ______  Status: Open / Closed</div>
+    <div class="tbl"><table>
+      <tr><th>Disposition</th><th>Status</th></tr>
+      <tr><td>Satisfied</td><td>Closed</td></tr>
+      <tr><td>Neutral feedback</td><td>Closed</td></tr>
+      <tr><td>Technician follow-up</td><td>Open</td></tr>
+      <tr><td>Management escalation</td><td>Open</td></tr>
+      <tr><td>Unresolved service</td><td>Open</td></tr>
+      <tr><td>No answer, attempt 1</td><td>Open</td></tr>
+      <tr><td>No answer, final attempt</td><td>Closed</td></tr>
+      <tr><td>Customer declined</td><td>Closed</td></tr>
+      <tr><td>Pending return visit</td><td>Deferred</td></tr>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3.4</span>Timing and your daily rhythm</h2>
+    <div class="tbl"><table>
+      <tr><th>Activity</th><th>Target</th></tr>
+      <tr><td>First call attempt</td><td>Within 30 minutes of the job closing</td></tr>
+      <tr><td>After-hours jobs</td><td>Next business morning</td></tr>
+      <tr><td>Send tech callback request</td><td>Right after the call</td></tr>
+      <tr><td>Tech calls the customer back</td><td>Within 2 business hours where practical</td></tr>
+      <tr><td>Tech callback overdue</td><td>Escalate to the department manager</td></tr>
+      <tr><td>Standard complaint escalated</td><td>Within 15 minutes</td></tr>
+      <tr><td>Urgent complaint escalated</td><td>Immediately</td></tr>
+      <tr><td>Review your open tasks</td><td>Start and end of every shift</td></tr>
+      <tr><td>Second no-answer attempt</td><td>Next business day</td></tr>
+    </table></div>
+    <p style="font-size:14px"><span class="tag">PLACEHOLDER</span> These targets are still proposed and need department manager approval. Work to them for now.</p>
+    <h3>End of every day</h3>
+    <ol>
+      <li>Review all eligible completed jobs</li>
+      <li>Confirm every required call was attempted</li>
+      <li>Review open tech callbacks, escalate overdue ones</li>
+      <li>Confirm management acknowledged your escalations</li>
+      <li>Verify all feedback is documented in ServiceTitan</li>
+      <li>Build tomorrow's follow-up list</li>
+      <li>Send your daily report <span class="tag">PLACEHOLDER</span> recipient</li>
+    </ol>
+    <h3>How you're measured</h3>
+    <p>Customer experience, speed, documentation and follow-through. <b>Not bookings or revenue.</b> Goals: 100% of eligible jobs attempted, 90%+ attempted within 30 minutes, 100% documentation, 100% of required escalations submitted, 100% of open follow-ups reviewed daily, 95%+ of tech callbacks on time.</p>
+  </div>
+
+  <div class="card">
+    <h2>Day 3 quiz</h2>
+    <p>Pass with 80% or better.</p>
+    <div id="quiz-d3"></div>
+  </div>
+  <div class="navrow"><button class="btn sec" data-go="d2">Back</button><button class="btn" data-go="final">On to the Final</button></div>
+</section>
+
+<!-- ================= FINAL ================= -->
+<section class="panel" id="p-final">
+  <div class="card">
+    <h2>Final assessment</h2>
+    <p>Everything from all three days, mostly real-call situations. Pass with 80% to earn your certificate.</p>
+    <div id="final-lock" class="locked">Pass Day 1, Day 2 and Day 3 first. Then the Final unlocks.</div>
+    <div id="quiz-final"></div>
+  </div>
+  <div id="cert-wrap"></div>
+</section>
+
+</main>
+
+<script src="assets/sp-config.js"></script>
+<script src="assets/sp-api.js"></script>
+<script src="assets/sp-local.js"></script>
+<script>
+(function(){
+  "use strict";
+  var PASS=0.8, HC_COHORT="happy check";
+  /* Happy Check lives in the academy's spare day slots (the book uses 1-13). */
+  var DAYNUM={d1:17,d2:18,d3:19,final:20};
+  var QUIZ_TITLE={d1:"Happy Check Day 1 quiz",d2:"Happy Check Day 2 quiz",d3:"Happy Check Day 3 quiz",final:"Happy Check Final assessment"};
+  var NOTE_DAY={r1a:"d1",r1b:"d1"};   /* which day each reflection belongs to */
+  var $=function(id){ return document.getElementById(id); };
+  var st={scores:{},notes:{},tab:null,name:""}, cacheKey=null, timers={}, pending={};
+
+  function setSync(cls,txt){ var s=$("sync"); if(!s) return; s.className="sync"+(cls?" "+cls:""); s.textContent=txt; }
+  function gate(html){ document.querySelector("main").innerHTML='<div class="card gate">'+html+'</div>'; setSync("",""); }
+
+  if(!window.SP || !SP.configured()){ gate("<h2>Something didn't load</h2><p>Reload the page. If it keeps happening, tell Lauren.</p>"); return; }
+  if(!SP.signedIn()){ location.href="index.html"; return; }
+
+  function cache(){ if(!cacheKey) return; try{ localStorage.setItem(cacheKey, JSON.stringify({tab:st.tab, notes:st.notes})); }catch(e){} }
+
+  /* theme */
+  $("themeBtn").onclick=function(){
+    var r=document.documentElement, cur=r.getAttribute("data-theme");
+    var dark=cur?cur==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;
+    r.setAttribute("data-theme",dark?"light":"dark");
+  };
+  $("btnOut").onclick=function(){ SP.signOut().then(function(){ location.href="index.html"; }); };
+
+  /* tabs */
+  var tabs=[].slice.call(document.querySelectorAll(".tab"));
+  function show(p){
+    tabs.forEach(function(t){ t.setAttribute("aria-selected",t.dataset.p===p?"true":"false"); });
+    [].forEach.call(document.querySelectorAll(".panel"),function(s){ s.classList.toggle("on",s.id==="p-"+p); });
+    st.tab=p; cache(); window.scrollTo(0,0);
+    if(p==="final") renderFinal();
+  }
+  tabs.forEach(function(t){ t.onclick=function(){ show(t.dataset.p); }; });
+  [].forEach.call(document.querySelectorAll("[data-go]"),function(b){ b.onclick=function(){ show(b.dataset.go); }; });
+
+  /* ---------- saving to the account ----------
+     One progress row per Happy Check day. answers holds the reflections and the
+     best quiz score; filled/total let the roster views count it like any day. */
+  function rowFor(id){
+    var answers={}, filled=0, total=1;
+    Object.keys(NOTE_DAY).forEach(function(k){
+      if(NOTE_DAY[k]!==id) return;
+      total++; var v=st.notes[k]||""; answers[k]=v; if(v.trim()) filled++;
+    });
+    var s=st.scores[id];
+    if(s){ answers.best_pct=s.pct; answers.best_on=s.date; }
+    if(passed(id)) filled++;
+    return {answers:answers, filled:filled, total:total, done:passed(id)};
+  }
+  function saveNow(id){
+    var r=rowFor(id); pending[id]=true; setSync("","Saving…");
+    return SP.saveDay(DAYNUM[id], r.answers, r.filled, r.total, r.done).then(function(res){
+      if(res!==true && res && res.message) throw res;
+      delete pending[id];
+      if(!Object.keys(pending).length) setSync("", SP.savedLabel ? SP.savedLabel() : "Saved to your account");
+    }).catch(function(e){
+      setSync("err","Not saved yet");
+      console.warn("Happy Check: save failed", e && e.message);
+    });
+  }
+  function scheduleSave(id){
+    pending[id]=true; setSync("","Saving…");
+    clearTimeout(timers[id]); timers[id]=setTimeout(function(){ saveNow(id); },1000);
+  }
+  window.addEventListener("beforeunload",function(e){
+    if(Object.keys(pending).length){ cache(); e.preventDefault(); e.returnValue=""; }
+  });
+
+  /* reflections */
+  [].forEach.call(document.querySelectorAll("textarea[data-save]"),function(t){
+    t.oninput=function(){ st.notes[t.id]=t.value; cache(); scheduleSave(NOTE_DAY[t.id]||"d1"); };
+  });
+
+  var Q={
+  d1:[
+    ['What is the main purpose of a Happy Check call?',['Offer maintenance while the customer is happy','Find out how the visit went and catch questions or concerns','Confirm the next appointment','Sell a membership'],1,'It\'s a customer experience call only. No selling, no booking.'],
+    ['The customer loved the visit. The tech notes say their water heater is 14 years old. What do you do?',['Mention it might be time for a new one','Offer a free estimate','Thank them, document the feedback and offer the review link','Transfer them to sales'],2,'Never offer services they didn\'t ask for. Their equipment age isn\'t your conversation.'],
+    ['Which line shows empathy (not sympathy)?',['"I feel bad for you."','"That\'s too bad."','"I understand why you\'re frustrated."','"These things happen."'],2,'Empathy shows you understand their feeling. Sympathy just feels sorry.'],
+    ['The customer is getting louder and louder. What do you do?',['Match their energy so they know you care','Get calmer and keep listening','Put them on hold until they calm down','Tell them to call back later'],1,'The louder the customer gets, the calmer you become.'],
+    ['Which of our five principles does NOT apply on a Happy Check?',['Be the Calm','Listen Beyond the Problem','Memberships Build Value','Never Let Silence Create Doubt'],2,'Memberships belong to booking calls. You never bring them up.'],
+    ['Which is NOT one of the four emotional needs?',['Heard','Understood','Discounted','Taken care of'],2,'Heard, understood, confident, taken care of.'],
+    ['"Honestly, the tech was kind of rude." What\'s your best first response?',['"That doesn\'t sound like him. He\'s one of our best."','"I\'m sorry to hear that. Would you tell me a little more about what happened?"','"I\'ll make sure he gets written up."','"Let me give you a discount for the trouble."'],1,'Don\'t defend, don\'t promise discipline, don\'t compensate. Acknowledge and listen.'],
+    ['A customer is upset about how long the visit took. Can you offer a small credit to smooth it over?',['Yes, up to $25','Yes, if a manager isn\'t available','No. Never offer discounts, refunds, credits or compensation','Only for members'],2,'Document it, escalate it, promise nothing.']
+  ],
+  d2:[
+    ['Job is closed. The notes say "parts on order, return next week." What do you do?',['Call and ask how the visit went','Don\'t make a standard Happy Check. Hold it until the work is complete','Call and tell them when the part will arrive','Close it with no note'],1,'Return visit or parts on order means defer.'],
+    ['Notes say "customer advised to monitor, may need to come back." What do you do?',['Call right away','Skip it forever','Check internally first, since it\'s not clear the problem is fixed','Book the return visit'],2,'A closed job doesn\'t always mean it\'s fixed. If it\'s unclear, verify internally first.'],
+    ['"He said my heat exchanger is cracked. Is that dangerous?"',['Explain what a heat exchanger does','Say it\'s probably fine','Forward the question to the tech and request a callback','Tell them to shut the heat off'],2,'Never give technical advice. Route it to the tech. If they report a gas smell or feel unsafe now, it\'s Immediate.'],
+    ['"The drain backed up again an hour after the plumber left."',['Book a free return visit','Tell them to try a plunger','Document it as the original issue and notify the department manager and dispatch','Send the tech a callback request and close the note'],2,'Unresolved service: department manager + dispatch. Never schedule a return or promise a free visit yourself.'],
+    ['"Ever since the tech left I\'ve smelled gas."',['Send a standard tech callback request','Follow the emergency procedure right away and get management','Leave it for the end-of-day report','Ask them to wait for the tech to call'],1,'Gas odor is Immediate. Don\'t wait on a routine callback.'],
+    ['No one answers your first call. What\'s the right move?',['Call back every hour until they pick up','Leave a voicemail, then make one more attempt the next business day','Text them three times','Close it as satisfied'],1,'One attempt, voicemail, one more next business day. No repeat calling.'],
+    ['Who gets offered the Google review link?',['Only customers who were happy','Only customers who say "5 stars"','Every eligible customer, whatever their mood','Nobody unless they ask'],2,'Same optional offer for everyone. Offering it only to happy customers breaks Google\'s policy.'],
+    ['Which review ask is OK?',['"A 5-star review would really help me out."','"If you had a good experience, would you leave us a review?"','"Would it be okay if I texted you a quick link to share your experience on Google?"','"Please don\'t leave a review if you had a problem."'],2,'No star requests, no filtering, no pressure.'],
+    ['"That was way too expensive. I want some money back."',['Offer 10% back','Explain why the price is fair','Acknowledge it, note what they want (refund, adjustment or explanation), escalate to management, promise nothing','Tell them pricing isn\'t your department and end the call'],2,'Pricing concern (Scenario E).'],
+    ['Which of these is NOT on your before-the-call checklist?',['Confirm the tech name and reason for the visit','Check for a pending return appointment','Check for open complaints','Check which membership to offer them'],3,'You never offer memberships.']
+  ],
+  d3:[
+    ['"I never got my receipt." Who gets it?',['Original technician, standard','Office / administration, standard','Department manager, high','Management, immediate'],1,'Missing invoice or receipt goes to the office.'],
+    ['You requested a tech callback yesterday. The customer says the tech still hasn\'t called. Now what?',['Send the tech another message and wait','Escalate to the department manager, high priority','Call the customer back yourself with an answer','Close it, since the request was sent'],1,'Overdue callback means escalate to the department manager.'],
+    ['"If this isn\'t fixed I\'m calling my lawyer."',['Department manager, high','Senior management, immediate','Original tech, standard','Ignore it, they\'re just upset'],1,'Threat of legal action is Immediate to senior management.'],
+    ['You sent the tech the callback request. Can you close the follow-up?',['Yes, your part is done','Yes, after 24 hours','No. Keep it open until you confirm the tech reached the customer','No. Close it only when the customer leaves a review'],2,'A message sent is not a customer contacted.'],
+    ['Disposition after your first attempt with no answer?',['No answer, attempt 1: Open','No answer, final attempt: Closed','Customer declined: Closed','Satisfied: Closed'],0,'It stays open until the second attempt.'],
+    ['The job has a pending return visit. Disposition?',['Open','Closed','Deferred','Escalated'],2,'Pending return visit is Deferred.'],
+    ['When do you review your open tasks?',['Once a week','Start and end of every shift','Only when a manager asks','When the customer calls back'],1,'Start and end of shift, every shift.'],
+    ['You left a voicemail. Do you need a job note?',['No, nobody answered','Only on the second attempt','Yes. Every attempt gets a note','Only if they call back'],2,'If it isn\'t documented, it didn\'t happen.'],
+    ['What are you measured on?',['Bookings and revenue','Memberships sold','Customer experience, speed, documentation and follow-through','Number of 5-star reviews'],2,'Not bookings or revenue.'],
+    ['Which escalation note is better?',['"Customer is super mad about the mess."','"Customer said the tech left mud on the hallway carpet and wants it cleaned."','"Bad experience."','"Tech messed up again."'],1,'Facts in the customer\'s words, plus what they want.']
+  ],
+  final:[
+    ['The notes say the job was canceled. What do you do?',['Call and ask how it went','Don\'t make a standard Happy Check','Call and rebook them','Send the review link'],1,'Canceled or not serviced: no standard Happy Check.'],
+    ['Mid-call the customer asks, "Do you guys do generators too? I\'d love a quote."',['Give a ballpark','Book an estimate','Don\'t sell or book it yourself. Hand them to the CSR team','Tell them we don\'t do generators'],2,'You never sell or book. Route it.'],
+    ['"Why did he recommend replacing it instead of fixing it?"',['Explain it\'s usually cheaper to replace old units','Forward to the original tech, standard priority','Send to management, high','Tell them to get a second opinion'],1,'Explaining a recommendation is the tech\'s job.'],
+    ['"The tech dented my garage door backing out."',['Department manager, high','Management, immediate','Original tech, standard','Office, standard'],1,'Property damage is Immediate to management.'],
+    ['"My outlet is sparking where he worked."',['Tech callback, standard','Emergency procedure + management, immediate','End-of-day report','Ask them to flip the breaker and call back'],1,'Electrical hazard is Immediate. Don\'t improvise troubleshooting.'],
+    ['The customer is crying while explaining the problem isn\'t fixed. What comes first?',['The escalation template','Empathy: acknowledge what they\'re going through','A free return visit','The review link'],1,'Acknowledge first. Then gather details and route.'],
+    ['An unhappy customer finishes telling you their concern. Do you still offer the review link?',['Never to unhappy customers','Yes. Same optional offer for every eligible customer, no pressure','Only if they calm down','Only if a manager approves'],1,'Selectively offering it only to happy customers breaks the policy.'],
+    ['Customer: "Can you just tell the tech he did a great job?"',['Say thanks and move on','Write the compliment down and share it with the tech and their manager','Ask for 5 stars','Tell them to call the tech'],1,'Exceptional compliments go to the tech and their manager.'],
+    ['How fast should the first attempt happen after a job closes?',['Within 30 minutes','By end of day','Next business day','Within a week'],0,'Within 30 minutes (target pending manager approval).'],
+    ['A job closes at 7:45 PM after hours. When do you call?',['Right away','Next business morning','In two days','Don\'t call'],1,'After-hours jobs: next business morning.'],
+    ['Management never confirmed they got your escalation. What\'s your move?',['Assume they got it','Follow up until someone confirms ownership','Close it','Call the customer and resolve it yourself'],1,'You own the follow-up. Confirm acknowledgement.'],
+    ['Which of these breaks a non-negotiable?',['"I\'ll forward your question to your technician and ask them to call you."','"I\'m sorry that happened. Tell me more."','"Honestly, that department is a mess lately."','"Would it be okay if I texted you a link?"'],2,'Never speak negatively about a tech or a department.']
+  ]};
+
+  function render(id){
+    var host=document.getElementById('quiz-'+id), qs=Q[id], h='';
+    qs.forEach(function(q,i){
+      h+='<div class="q" id="'+id+'-q'+i+'"><div class="qt">'+(i+1)+'. '+q[0]+'</div>';
+      var ord=q[1].map(function(_,j){return j;});
+      for(var k=ord.length-1;k>0;k--){ var m=Math.floor(Math.random()*(k+1)), t=ord[k]; ord[k]=ord[m]; ord[m]=t; }
+      ord.forEach(function(j){ h+='<label><input type="radio" name="'+id+'-'+i+'" value="'+j+'">'+q[1][j]+'</label>'; });
+      h+='<div class="ex">'+q[3]+'</div></div>';
+    });
+    h+='<button class="btn" type="button" id="sub-'+id+'">Submit quiz</button> <button class="btn sec" type="button" id="re-'+id+'">Retake</button><div class="result" id="res-'+id+'"></div>';
+    host.innerHTML=h;
+    document.getElementById('sub-'+id).onclick=function(){ grade(id); };
+    document.getElementById('re-'+id).onclick=function(){ render(id); };
+  }
+  function grade(id){
+    var qs=Q[id], right=0, missing=0, wrong=[];
+    qs.forEach(function(q,i){ if(!document.querySelector('input[name="'+id+'-'+i+'"]:checked')) missing++; });
+    var res=document.getElementById('res-'+id);
+    if(missing){ res.className='result fail'; res.textContent='Answer all '+qs.length+' questions first ('+missing+' left).'; return; }
+    qs.forEach(function(q,i){
+      var v=+document.querySelector('input[name="'+id+'-'+i+'"]:checked').value, el=document.getElementById(id+'-q'+i);
+      var ok=v===q[2]; if(ok) right++; else wrong.push(q[0]);
+      el.className='q '+(ok?'ok':'bad');
+      if(!ok) el.querySelector('.ex').innerHTML='<b>Correct answer: '+q[1][q[2]]+'.</b> '+q[3];
+    });
+    var pct=Math.round(right/qs.length*100), pass=right/qs.length>=PASS;
+    /* every attempt goes on record, pass or fail */
+    SP.saveDrillAttempt({ day:DAYNUM[id], drillId:'hc-'+id+'-quiz', kind:'mcq', title:QUIZ_TITLE[id],
+      score:right, maxScore:qs.length, detail:{wrong:wrong, answered:qs.length} })
+      .then(function(r){ if(r!==true && r && r.message) throw r; },
+            function(e){ setSync('err','Score not saved'); console.warn('Happy Check: attempt not saved', e && e.message); });
+    var prev=st.scores[id]; if(!prev||pct>prev.pct) st.scores[id]={pct:pct,date:new Date().toLocaleDateString()};
+    saveNow(id); marks();
+    res.className='result '+(pass?'pass':'fail');
+    res.textContent=pass?('Passed: '+right+' of '+qs.length+' ('+pct+'%). Nice work.'):(right+' of '+qs.length+' ('+pct+'%). You need 80%. Review the red ones, reread that section, and hit Retake.');
+    if(id==='final') renderCert();
+  }
+  function passed(id){ return !!(st.scores[id]&&st.scores[id].pct>=PASS*100); }
+  function marks(){
+    ['d1','d2','d3','final'].forEach(function(id){ document.getElementById('ck-'+id).textContent=passed(id)?' ✓':''; });
+    var names={d1:'Day 1',d2:'Day 2',d3:'Day 3',final:'Final'}, h='';
+    ['d1','d2','d3','final'].forEach(function(id){
+      var s=st.scores[id];
+      h+='<div class="pg'+(passed(id)?' done':'')+'"><div class="s">'+(s?s.pct+'%':'–')+'</div><div class="l">'+names[id]+(passed(id)?' · passed':'')+'</div></div>';
+    });
+    document.getElementById('progress').innerHTML=h;
+  }
+  var finalRendered=false;
+  function renderFinal(){
+    var open=passed('d1')&&passed('d2')&&passed('d3');
+    document.getElementById('final-lock').style.display=open?'none':'block';
+    if(open&&!finalRendered){ render('final'); finalRendered=true; }
+    renderCert();
+  }
+  function renderCert(){
+    var w=document.getElementById('cert-wrap');
+    if(!passed('final')){ w.innerHTML=''; return; }
+    var s=st.scores, nm=(st.name||'').trim()||'Happy Check Representative';
+    w.innerHTML='<div class="cert"><div class="k">Service Professionals · Happy Check Academy</div>'+
+      '<div style="margin-top:10px">This certifies that</div><div class="nm"></div>'+
+      '<div>completed the Happy Check Academy</div>'+
+      '<p style="margin-top:14px">Day 1: <b>'+s.d1.pct+'%</b> · Day 2: <b>'+s.d2.pct+'%</b> · Day 3: <b>'+s.d3.pct+'%</b> · Final: <b>'+s.final.pct+'%</b></p>'+
+      '<p style="color:var(--ink-soft)">Completed '+s.final.date+'</p></div>'+
+      '<div class="card" style="margin-top:14px"><h2>Last step</h2><p>Your scores are already on Lauren\'s dashboard. Let Lauren know you\'ve finished.</p></div>';
+    w.querySelector('.nm').textContent=nm;
+  }
+
+  /* ---------- exercises ---------- */
+  var QUEUE=[
+    ['HVAC · Job closed · Notes: "Replaced capacitor, system cooling, customer satisfied."','call','Completed, no return, no complaint. Make the call.'],
+    ['Plumbing · Job closed · Notes: "Water heater valve on order, will return Thursday."','defer','Parts on order. Hold it until the work is complete.'],
+    ['Electrical · Job canceled · Customer not home.','skip','Canceled or not serviced: no standard Happy Check.'],
+    ['HVAC · Job closed · Notes: "Couldn\'t locate issue, advised to monitor."','verify','Not clear it\'s fixed. Check internally first.'],
+    ['Plumbing · Job closed · Customer has an open complaint that management is handling.','skip','Management already owns it. Don\'t make a standard call.'],
+    ['Electrical · Job closed · Notes: "Installed 2 GFCI outlets, tested, all good."','call','Completed and clean. Make the call.']
+  ];
+  var QOPTS=[['','Choose...'],['call','Call now'],['defer','Defer until complete'],['verify','Verify internally first'],['skip','No standard Happy Check']];
+  var ROUTE=[
+    ['"How do I change the filter he showed me?"','tech','std'],
+    ['"He was on his phone the whole time and rude to my wife."','dm','high'],
+    ['"Water is pouring through my kitchen ceiling right now."','emerg','imm'],
+    ['"I want a refund. That price was a joke."','mgmt','high'],
+    ['"I still have no heat. Same problem as this morning."','dmd','high'],
+    ['"I need my invoice for my home warranty company."','office','std']
+  ];
+  var ROPTS=[['','Send to...'],['tech','Original technician'],['office','Office / admin'],['dm','Department manager'],['dmd','Dept manager + dispatch'],['mgmt','Management'],['emerg','Emergency procedure + management'],['senior','Senior management']];
+  var POPTS=[['','Priority...'],['std','Standard'],['high','High'],['imm','Immediate']];
+  function sel(opts,name){ return '<select aria-label="'+name+'">'+opts.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('')+'</select>'; }
+
+  /* A fully-answered exercise goes on record like a book drill; a half-done one is graded on screen only. */
+  function recordExercise(day, drillId, title, rows, okCount, wrongLabels){
+    SP.saveDrillAttempt({ day:day, drillId:drillId, kind:'sorter', title:title,
+      score:okCount, maxScore:rows, detail:{wrong:wrongLabels, answered:rows} })
+      .then(function(r){ if(r!==true && r && r.message) throw r; },
+            function(e){ console.warn('Happy Check: exercise not saved', e && e.message); });
+  }
+
+  var eq=document.getElementById('ex-queue');
+  eq.innerHTML=QUEUE.map(function(r,i){ return '<div class="ex-row" id="eq'+i+'"><div>'+r[0]+'</div>'+sel(QOPTS,'Action')+'<div class="why">'+r[2]+'</div></div>'; }).join('');
+  document.getElementById('chk-queue').onclick=function(){
+    var ok=0, all=true, wrong=[];
+    QUEUE.forEach(function(r,i){
+      var row=document.getElementById('eq'+i), v=row.querySelector('select').value;
+      if(!v) all=false;
+      var good=v===r[1]; if(good) ok++; else wrong.push(r[0]);
+      row.className='ex-row '+(good?'ok':'bad');
+    });
+    if(all) recordExercise(DAYNUM.d2,'hc-d2-queue','Happy Check: work the queue',QUEUE.length,ok,wrong);
+  };
+  var er=document.getElementById('ex-route');
+  er.innerHTML=ROUTE.map(function(r,i){ return '<div class="ex-row route" id="er'+i+'"><div>'+r[0]+'</div>'+sel(ROPTS,'Send to')+sel(POPTS,'Priority')+'<div class="why"></div></div>'; }).join('');
+  document.getElementById('chk-route').onclick=function(){
+    var okN=0, all=true, wrong=[];
+    ROUTE.forEach(function(r,i){
+      var row=document.getElementById('er'+i), s=row.querySelectorAll('select'), ok=s[0].value===r[1]&&s[1].value===r[2];
+      if(!s[0].value||!s[1].value) all=false;
+      if(ok) okN++; else wrong.push(r[0]);
+      row.className='ex-row route '+(ok?'ok':'bad');
+      var lab=function(opts,v){ return opts.filter(function(o){return o[0]===v;})[0][1]; };
+      row.querySelector('.why').textContent=ok?'Correct.':'Answer: '+lab(ROPTS,r[1])+', '+lab(POPTS,r[2])+'.';
+    });
+    if(all) recordExercise(DAYNUM.d3,'hc-d3-route','Happy Check: route it',ROUTE.length,okN,wrong);
+  };
+
+  render('d1'); render('d2'); render('d3');
+  marks();
+
+  /* ---------- boot ---------- */
+  SP.loadProfile().then(function(p){
+    if(!p){ location.href='index.html'; return null; }
+    var mgr=!!(SP.isManager && SP.isManager());
+    if(!mgr && String(p.cohort||'').trim().toLowerCase()!==HC_COHORT){ location.replace('book.html'); return null; }
+    if(mgr) $('btnDash').hidden=false;
+    st.name=p.full_name||p.email||'';
+    $('whoName').textContent=st.name||'you';
+    cacheKey='hc.v1.'+SP.userId();
+    try{ var c=JSON.parse(localStorage.getItem(cacheKey)||'null'); if(c){ st.tab=c.tab||null; st.notes=c.notes||{}; } }catch(e){}
+    return Promise.all([SP.loadMyProgress(), SP.loadMyDrillAttempts()]);
+  }).then(function(res){
+    if(!res) return;
+    /* the account is the source of truth for reflections and scores */
+    (res[0]||[]).forEach(function(r){
+      var a=r.answers||{};
+      Object.keys(NOTE_DAY).forEach(function(k){ if(DAYNUM[NOTE_DAY[k]]===r.day && typeof a[k]==='string') st.notes[k]=a[k]; });
+    });
+    (res[1]||[]).forEach(function(a){
+      var m=/^hc-(d1|d2|d3|final)-quiz$/.exec(a.drill_id||''); if(!m) return;
+      var pct=Math.round(100*a.score/(a.max_score||1)), prev=st.scores[m[1]];
+      if(!prev||pct>prev.pct) st.scores[m[1]]={pct:pct,date:new Date(a.attempted_at||Date.now()).toLocaleDateString()};
+    });
+    [].forEach.call(document.querySelectorAll('textarea[data-save]'),function(t){ t.value=st.notes[t.id]||''; });
+    marks();
+    setSync('', SP.savedLabel ? SP.savedLabel() : 'Saved to your account');
+    show(st.tab||'start');
+  }).catch(function(e){
+    setSync('err','Working offline');
+    console.warn('Happy Check: could not load', e && e.message);
+    show(st.tab||'start');
+  });
+})();
+</script>
+</body>
+</html>

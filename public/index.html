@@ -219,8 +219,10 @@
   }
 
   function land() {
-    /* managers go to the dashboard, reps go to the book */
-    location.href = SP.isManager() ? "dashboard.html" : "book.html";
+    /* managers go to the dashboard, Happy Check reps to their track, reps to the book */
+    var p = SP.profile && SP.profile();
+    var hc = !!(p && String(p.cohort || "").trim().toLowerCase() === "happy check");
+    location.href = SP.isManager() ? "dashboard.html" : (hc ? "happy-check.html" : "book.html");
   }
 
   function toSignIn(message, okMessage) {
