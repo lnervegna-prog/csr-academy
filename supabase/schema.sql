@@ -41,7 +41,7 @@ comment on column public.profiles.cohort is
 -- ----------------------------------------------------------------------------
 create table if not exists public.progress (
   user_id     uuid        not null references auth.users(id) on delete cascade,
-  day         smallint    not null check (day between 1 and 20),
+  day         smallint    not null check (day between 1 and 30),
   answers     jsonb       not null default '{}'::jsonb,
   filled      integer     not null default 0,
   total       integer     not null default 0,
@@ -65,7 +65,7 @@ create index if not exists progress_updated_idx on public.progress (updated_at d
 create table if not exists public.drill_attempts (
   id           bigint generated always as identity primary key,
   user_id      uuid        not null references auth.users(id) on delete cascade,
-  day          smallint    not null check (day between 1 and 20),
+  day          smallint    not null check (day between 1 and 30),
   drill_id     text        not null,
   drill_kind   text        not null check (drill_kind in ('sorter','rank','sequence','mcq')),
   drill_title  text        not null default '',
@@ -113,7 +113,7 @@ create trigger drill_attempt_no
 -- ----------------------------------------------------------------------------
 create table if not exists public.signoffs (
   user_id              uuid        not null references auth.users(id) on delete cascade,
-  day                  smallint    not null check (day between 1 and 20),
+  day                  smallint    not null check (day between 1 and 30),
   signed_by            uuid        not null references auth.users(id),
   signed_at            timestamptz not null default now(),
   ready_for_live_calls boolean,

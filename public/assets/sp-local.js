@@ -434,7 +434,8 @@
         notes: notes || "",
         ready_for_live_calls: byDay[day] ? byDay[day].ready_for_live_calls : null
       };
-      if (day === 5) row.ready_for_live_calls = !!readyForLiveCalls;
+      /* live-call gates: CSR Day 5, Outbound Day 4 (stored as day 24) */
+      if (day === 5 || day === 24) row.ready_for_live_calls = !!readyForLiveCalls;
       byDay[day] = row;
       return save();
     },

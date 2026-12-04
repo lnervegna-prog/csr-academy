@@ -777,7 +777,7 @@ Assigned to: ______  Next follow-up date: ______  Status: Open / Closed</div>
   SP.loadProfile().then(function(p){
     if(!p){ location.href='index.html'; return null; }
     var mgr=!!(SP.isManager && SP.isManager());
-    if(!mgr && String(p.cohort||'').trim().toLowerCase()!==HC_COHORT){ location.replace('book.html'); return null; }
+    if(!mgr && String(p.cohort||'').trim().toLowerCase()!==HC_COHORT){ location.replace(String(p.cohort||'').trim().toLowerCase()==='outbound' ? 'outbound.html' : 'book.html'); return null; }
     if(mgr) $('btnDash').hidden=false;
     st.name=p.full_name||p.email||'';
     $('whoName').textContent=st.name||'you';

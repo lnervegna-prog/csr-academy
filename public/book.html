@@ -7017,10 +7017,10 @@ td.mark{text-align:center; width:3.4rem}
     setSync("saving", "Loading your workbook…");
 
     SP.loadProfile().then(function(p){
-      /* Happy Check reps have their own track; this book isn't theirs. */
-      if (p && !(SP.isManager && SP.isManager()) &&
-          String(p.cohort || "").trim().toLowerCase() === "happy check"){
-        location.replace("happy-check.html");
+      /* Happy Check and Outbound reps have their own tracks; this book isn't theirs. */
+      var co = String((p && p.cohort) || "").trim().toLowerCase();
+      if (p && !(SP.isManager && SP.isManager()) && (co === "happy check" || co === "outbound")){
+        location.replace(co === "outbound" ? "outbound.html" : "happy-check.html");
         return new Promise(function(){});
       }
       repName.value = (p && p.full_name) || (SP.session().user && SP.session().user.email) || "";

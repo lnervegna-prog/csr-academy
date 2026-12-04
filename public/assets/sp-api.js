@@ -476,7 +476,8 @@
         notes: notes || "",
         signed_at: new Date().toISOString()
       };
-      if (day === 5) row.ready_for_live_calls = !!readyForLiveCalls;
+      /* live-call gates: CSR Day 5, Outbound Day 4 (stored as day 24) */
+      if (day === 5 || day === 24) row.ready_for_live_calls = !!readyForLiveCalls;
       return authFetch("/rest/v1/signoffs?on_conflict=user_id,day", {
         method: "POST",
         headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },

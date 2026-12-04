@@ -221,8 +221,9 @@
   function land() {
     /* managers go to the dashboard, Happy Check reps to their track, reps to the book */
     var p = SP.profile && SP.profile();
-    var hc = !!(p && String(p.cohort || "").trim().toLowerCase() === "happy check");
-    location.href = SP.isManager() ? "dashboard.html" : (hc ? "happy-check.html" : "book.html");
+    var co = String((p && p.cohort) || "").trim().toLowerCase();
+    location.href = SP.isManager() ? "dashboard.html"
+      : (co === "happy check" ? "happy-check.html" : (co === "outbound" ? "outbound.html" : "book.html"));
   }
 
   function toSignIn(message, okMessage) {

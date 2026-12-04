@@ -160,6 +160,7 @@
   <button type="button" data-tab="analysis" aria-selected="false">What the team fails</button>
   <button type="button" data-tab="people" aria-selected="false">People</button>
   <button type="button" data-tab="happy" aria-selected="false">Happy Check</button>
+  <button type="button" data-tab="outbound" aria-selected="false">Outbound</button>
 </nav>
 
 <main>
@@ -294,6 +295,24 @@
     <div id="hcDetail"></div>
   </section>
 
+  <!-- ============================ outbound ============================ -->
+  <section id="viewOutbound" class="view">
+    <h1>Outbound</h1>
+    <p class="sub">The Outbound Academy: four days plus the Scenario Lab. Anyone whose cohort is set to <b>Outbound</b> on the People tab lands there instead of the 13-day book, and stays out of the Team progress numbers. Day 4 is the live outbound call gate.</p>
+    <div class="cards" id="obStats"></div>
+    <div class="panel">
+      <header><b>Outbound reps</b><span class="spacer"></span>
+        <a href="outbound.html" style="font-family:var(--sans);font-size:.75rem">Open the Outbound Academy</a></header>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Rep</th><th>Day 1</th><th>Day 2</th><th>Day 3</th><th>Day 4</th><th>Lab</th><th>Progress</th><th>Live calls</th><th>Last active</th></tr></thead>
+          <tbody id="obBody"><tr><td colspan="9" class="loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="note">Click a rep to read their answers, see drill scores and sign off each day. Signing off Day 4 with the box ticked clears them for live outbound calls.</p>
+    </div>
+  </section>
+
   <!-- =========================== rep detail ========================== -->
   <section id="viewDetail" class="view">
     <button type="button" class="backlink" id="back">&larr; All reps</button>
@@ -304,6 +323,7 @@
 </main>
 
 <iframe id="bookFrame" src="book.html?labels=1" hidden title="label source"></iframe>
+<iframe id="obFrame" src="outbound.html?labels=1" hidden title="outbound label source"></iframe>
 
 <script src="assets/sp-config.js"></script>
 <script src="assets/sp-api.js"></script>
@@ -373,10 +393,50 @@
     });
   }
 
-  function labelOf(key) { var m = LABELS && LABELS[key]; return m ? m.label : key; }
-  function sectionOf(key) { var m = LABELS && LABELS[key]; return m ? (m.sectionName || m.section) : "Other"; }
-  function isCheck(key) { var m = LABELS && LABELS[key]; return m ? m.type === "check" : false; }
-  function dayTitle(d) { return (DAYS && DAYS[d]) || ("Day " + d); }
+  /* Outbound Academy: its Days 1-5 are stored as day slots 21-25. Its answer
+     keys (d1s1.t0 ...) look like the CSR book's, so labels come from its own map. */
+  var OB_OFFSET = 20, OB_GATE = 24;
+  var OB = { labels: null, days: null, totals: null };
+  var detailTrack = "csr";
+  function isOB(c) { return String(c || "").trim().toLowerCase() === "outbound"; }
+  function isOBDay(d) { d = Number(d); return d > OB_OFFSET && d <= OB_OFFSET + 10; }
+  function localDay(d) { return isOBDay(d) ? Number(d) - OB_OFFSET : Number(d); }
+  function gateDay(d) { return isOBDay(d) ? OB_GATE : 5; }
+
+  var obReadyP = null;
+  function obReady() {
+    if (obReadyP) return obReadyP;
+    obReadyP = new Promise(function (resolve) {
+      var f = $("obFrame"), done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      function grab() {
+        try {
+          var w = f.contentWindow;
+          if (w && typeof w.SPBookLabels === "function") {
+            OB.labels = w.SPBookLabels();
+            OB.days = {};
+            [].forEach.call(w.document.querySelectorAll(".chapter"), function (ch) { OB.days[ch.dataset.day] = ch.dataset.title; });
+          }
+          if (w && typeof w.SPBookTotals === "function") OB.totals = w.SPBookTotals();
+        } catch (e) { /* not reachable; the tab still works, with raw keys */ }
+        finish();
+      }
+      var w0 = null;
+      try { w0 = f.contentWindow; } catch (e) {}
+      if (w0 && typeof w0.SPBookLabels === "function") grab();
+      else f.addEventListener("load", grab, { once: true });
+      setTimeout(finish, 6000);
+    });
+    return obReadyP;
+  }
+
+  function labelOf(key, map) { map = map || LABELS; var m = map && map[key]; return m ? m.label : key; }
+  function sectionOf(key, map) { map = map || LABELS; var m = map && map[key]; return m ? (m.sectionName || m.section) : "Other"; }
+  function isCheck(key, map) { map = map || LABELS; var m = map && map[key]; return m ? m.type === "check" : false; }
+  function dayTitle(d) {
+    if (isOBDay(d)) return (OB.days && OB.days[localDay(d)]) || ("Day " + localDay(d));
+    return (DAYS && DAYS[d]) || ("Day " + d);
+  }
   /* Comes from the book itself. No fallback number — a hard-coded day count
      goes stale the moment days are added, and a wrong denominator on the
      roster is worse than none. */
@@ -417,7 +477,7 @@
 
   /* ---- tabs ---- */
   function showView(name) {
-    ["Roster", "Analysis", "People", "Happy", "Detail"].forEach(function (v) {
+    ["Roster", "Analysis", "People", "Happy", "Outbound", "Detail"].forEach(function (v) {
       $("view" + v).classList.toggle("on", v.toLowerCase() === name);
     });
     [].forEach.call($("tabs").children, function (b) {
@@ -426,6 +486,7 @@
     if (name === "analysis") loadAnalysis();
     if (name === "people") loadPeople();
     if (name === "happy") loadHappy();
+    if (name === "outbound") loadOutbound();
   }
 
   /* ============================ happy check ============================ */
@@ -433,7 +494,8 @@
      they are kept out of the 13-day book's roster and analysis. */
   var HC_FIRST_DAY = 17;
   function isHC(c) { return String(c || "").trim().toLowerCase() === "happy check"; }
-  function notHC(rows) { return (rows || []).filter(function (r) { return !isHC(r.cohort); }); }
+  /* Keeps Happy Check AND Outbound reps out of the 13-day book's roster. */
+  function notHC(rows) { return (rows || []).filter(function (r) { return !isHC(r.cohort) && !isOB(r.cohort); }); }
 
   var HC_DAYS = [["d1", 17, "Day 1"], ["d2", 18, "Day 2"], ["d3", 19, "Day 3"], ["final", 20, "Final"]];
   var HC_REFL = { r1a: "A time a company followed up with you after a service. How did it feel?",
@@ -532,6 +594,105 @@
     $("hcDetail").innerHTML = html;
     $("hcDetail").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  /* ============================== outbound ============================== */
+  var obData = [];
+  function loadOutbound() {
+    $("obBody").innerHTML = '<tr><td colspan="9" class="loading">Loading…</td></tr>';
+    Promise.all([obReady(), SP.loadPeople()]).then(function (r) {
+      var reps = (r[1] || []).filter(function (p) { return p.active && p.role !== "manager" && isOB(p.cohort); });
+      return Promise.all(reps.map(function (p) {
+        return Promise.all([SP.loadRepProgress(p.id), SP.loadSignoffs(p.id), SP.loadDrillAttempts(p.id)]).then(function (x) {
+          return {
+            person: p,
+            progress: (x[0] || []).filter(function (a) { return isOBDay(a.day); }),
+            signoffs: (x[1] || []).filter(function (a) { return isOBDay(a.day); }),
+            attempts: (x[2] || []).filter(function (a) { return isOBDay(a.day); })
+          };
+        });
+      }));
+    }).then(function (list) {
+      obData = list;
+      renderOutbound();
+    }, function (e) {
+      $("obBody").innerHTML = '<tr><td colspan="9" class="empty">' + esc(e.message) + "</td></tr>";
+    });
+  }
+
+  function obTotal(local, p) { return (OB.totals && OB.totals[local]) || (p && p.total) || 0; }
+  function obPct(e) {
+    var filled = 0, total = 0;
+    var days = OB.totals ? Object.keys(OB.totals) : [];
+    if (days.length) {
+      days.forEach(function (d) { total += Number(OB.totals[d] || 0); });
+      e.progress.forEach(function (p) { filled += Number(p.filled || 0); });
+    } else {
+      e.progress.forEach(function (p) { filled += Number(p.filled || 0); total += Number(p.total || 0); });
+    }
+    return total ? Math.round(100 * filled / total) : 0;
+  }
+  function obCleared(e) {
+    return e.signoffs.some(function (s) { return Number(s.day) === OB_GATE && s.ready_for_live_calls; });
+  }
+  function obLast(e) {
+    var t = null;
+    e.progress.forEach(function (r) { if (!t || r.updated_at > t) t = r.updated_at; });
+    e.attempts.forEach(function (a) { if (!t || a.attempted_at > t) t = a.attempted_at; });
+    return t;
+  }
+  function obWaiting(e) {
+    return e.progress.filter(function (p) {
+      return p.rep_done && !e.signoffs.some(function (s) { return Number(s.day) === Number(p.day); });
+    }).length;
+  }
+  function obCell(e, local) {
+    var day = local + OB_OFFSET;
+    var p = e.progress.filter(function (r) { return Number(r.day) === day; })[0];
+    var s = e.signoffs.some(function (r) { return Number(r.day) === day; });
+    if (s) return '<td><span class="pill good">Signed off</span></td>';
+    if (p && p.rep_done) return '<td><span class="pill wait">Ready to review</span></td>';
+    if (!p) return '<td><span class="pill none">Not started</span></td>';
+    var tot = obTotal(local, p);
+    return "<td>" + meter(tot ? Math.round(100 * Number(p.filled || 0) / tot) : 0) + "</td>";
+  }
+
+  function renderOutbound() {
+    var cleared = obData.filter(obCleared).length;
+    var waiting = obData.reduce(function (a, e) { return a + obWaiting(e); }, 0);
+    var stale = obData.filter(function (e) { var t = obLast(e); return !t || (Date.now() - new Date(t)) > 3 * 86400000; }).length;
+    $("obStats").innerHTML =
+      stat("Outbound reps", obData.length, "cohort set to Outbound") +
+      stat("Cleared for live calls", cleared, "of " + obData.length) +
+      stat("Waiting on your sign-off", waiting, waiting ? "days marked done" : "nothing waiting", waiting > 0) +
+      stat("Quiet 3+ days", stale, stale ? "worth a nudge" : "everyone active", stale > 0);
+    if (!obData.length) {
+      $("obBody").innerHTML = '<tr><td colspan="9" class="empty">No Outbound reps yet. Once they create an account, ' +
+        'set their cohort to <b>Outbound</b> on the People tab.</td></tr>';
+      return;
+    }
+    $("obBody").innerHTML = obData.map(function (e, i) {
+      return '<tr class="clickable" data-ob="' + i + '">' +
+        '<td class="name">' + esc(e.person.full_name || e.person.email || "(no name set)") + "</td>" +
+        [1, 2, 3, 4, 5].map(function (d) { return obCell(e, d); }).join("") +
+        "<td>" + meter(obPct(e)) + "</td>" +
+        "<td>" + (obCleared(e) ? '<span class="pill good">Cleared</span>' : '<span class="pill none">Day 4 pending</span>') + "</td>" +
+        '<td class="muted">' + ago(obLast(e)) + "</td></tr>";
+    }).join("");
+  }
+
+  $("obBody").addEventListener("click", function (ev) {
+    var tr = ev.target.closest("[data-ob]");
+    if (!tr) return;
+    var e = obData[Number(tr.dataset.ob)];
+    if (!e) return;
+    detailTrack = "ob";
+    current = { id: e.person.id, full_name: e.person.full_name, email: e.person.email, cohort: e.person.cohort };
+    showView("detail");
+    $("back").innerHTML = "&larr; Outbound reps";
+    $("repName").textContent = e.person.full_name || e.person.email || "(no name set)";
+    $("repSub").textContent = obPct(e) + "% of the Outbound book filled in · last active " + ago(obLast(e));
+    renderDays(e.progress, e.signoffs, e.attempts);
+  });
+
   $("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("[data-tab]");
     if (b) showView(b.dataset.tab);
@@ -634,7 +795,9 @@
     var row = overview.filter(function (r) { return r.id === id; })[0];
     if (!row) return;
     current = row;
+    detailTrack = "csr";
     showView("detail");
+    $("back").innerHTML = "&larr; All reps";
     $("repName").textContent = row.full_name || row.email || "(no name set)";
     $("repSub").textContent = pctOf(row) + "% of the workbook filled in" +
       (row.cohort ? " · " + row.cohort : "") + " · last active " + ago(row.last_active);
@@ -654,19 +817,23 @@
       (drillsByDay[a.day][a.drill_id] = drillsByDay[a.day][a.drill_id] || []).push(a);
     });
 
-    var dayNums = Object.keys(DAYS || {}).map(Number).sort(function (a, b) { return a - b; });
+    var ob = detailTrack === "ob";
+    var dayNums = ob
+      ? Object.keys(OB.days || {}).map(function (n) { return Number(n) + OB_OFFSET; })
+      : Object.keys(DAYS || {}).map(Number);
+    dayNums.sort(function (a, b) { return a - b; });
     if (!dayNums.length) dayNums = progress.map(function (p) { return p.day; });
 
     $("days").innerHTML = dayNums.map(function (d) {
       var p = byDay[d], s = signByDay[d];
-      var total = (DAY_TOTALS && DAY_TOTALS[d]) || (p && p.total) || 0;
+      var total = (ob ? (OB.totals && OB.totals[localDay(d)]) : (DAY_TOTALS && DAY_TOTALS[d])) || (p && p.total) || 0;
       var pct = total ? Math.round(100 * ((p && p.filled) || 0) / total) : 0;
       var badge = s ? '<span class="pill good">Signed off</span>'
                     : (p && p.rep_done ? '<span class="pill wait">Ready to review</span>'
                                        : '<span class="pill none">In progress</span>');
       return '<div class="day" data-day="' + d + '">' +
         '<button type="button" class="dhead">' +
-          '<span class="dnum">' + (d < 10 ? "0" + d : d) + "</span>" +
+          '<span class="dnum">' + (localDay(d) < 10 ? "0" + localDay(d) : localDay(d)) + "</span>" +
           '<span class="dtitle">' + esc(dayTitle(d)) +
             "<small>" + (p ? p.filled + " of " + total + " fields" : "not started") + "</small></span>" +
           "<span>" + badge + "</span>" +
@@ -726,6 +893,9 @@
     if (body.dataset.filled === "1") return;
     body.dataset.filled = "1";
     var day = Number(box.dataset.day);
+    var L = isOBDay(day) ? OB.labels : LABELS;
+    var isGate = day === gateDay(day);
+    var shown = localDay(day);
     var answers = (p && p.answers) || {};
     var keys = Object.keys(answers).filter(function (k) {
       var v = answers[k];
@@ -739,10 +909,10 @@
       /* group by the book's own section names so it reads in book order */
       var groups = {}, order = [];
       keys.forEach(function (k) {
-        var g = sectionOf(k);
+        var g = sectionOf(k, L);
         if (!groups[g]) { groups[g] = { checks: [], texts: [] }; order.push(g); }
-        if (isCheck(k) || answers[k] === true) groups[g].checks.push(labelOf(k));
-        else groups[g].texts.push({ q: labelOf(k), a: answers[k] });
+        if (isCheck(k, L) || answers[k] === true) groups[g].checks.push(labelOf(k, L));
+        else groups[g].texts.push({ q: labelOf(k, L), a: answers[k] });
       });
       html += '<div class="qa">';
       order.forEach(function (g) {
@@ -762,15 +932,16 @@
     /* sign-off control — this is the only place a day gets signed */
     var signed = s ? '<p class="signed-note">Signed off ' + new Date(s.signed_at).toLocaleString() + "</p>" : "";
     html += '<div class="signbox">' +
-      "<h5>Manager sign-off" + (day === 5 ? " — live call gate" : "") + "</h5>" + signed +
+      "<h5>Manager sign-off" + (isGate ? " — live call gate" : "") + "</h5>" + signed +
       '<div class="field"><label for="n' + day + '">Notes for this day</label>' +
       '<textarea id="n' + day + '">' + esc(s ? s.notes : "") + "</textarea></div>" +
-      (day === 5
+      (isGate
         ? '<label class="gate" style="margin-top:.6rem"><input type="checkbox" id="gate5"' +
-          (s && s.ready_for_live_calls ? " checked" : "") + "> Ready to begin taking live calls</label>"
+          (s && s.ready_for_live_calls ? " checked" : "") + "> " +
+          (isOBDay(day) ? "Ready to begin live outbound calls" : "Ready to begin taking live calls") + "</label>"
         : "") +
       '<div class="row"><button type="button" class="btn primary" data-sign="' + day + '">' +
-      (s ? "Update sign-off" : "Sign off Day " + day) + "</button>" +
+      (s ? "Update sign-off" : "Sign off " + (day === OB_OFFSET + 5 ? "the Scenario Lab" : "Day " + shown)) + "</button>" +
       '<span class="msg ok" id="sok' + day + '" hidden>Saved</span></div>' +
     "</div>";
 
@@ -939,6 +1110,7 @@
 
   /* ============================== chrome =============================== */
   $("back").addEventListener("click", function () {
+    if (detailTrack === "ob") { showView("outbound"); return; }
     showView("roster");
     renderRoster();
   });
